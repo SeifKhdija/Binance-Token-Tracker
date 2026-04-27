@@ -1,0 +1,20 @@
+version: '3.8'
+
+services:
+  web:
+    build: .
+    container_name: binance-tracker
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=production
+      - DEBUG=False
+    restart: unless-stopped
+    volumes:
+      - ./logs:/app/logs
+    networks:
+      - tracker-network
+
+networks:
+  tracker-network:
+    driver: bridge

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Binance Meme Coin Tracker - Real-Time Analysis</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1 class="title">📊 Binance Coin Tracker</h1>
+                <p class="subtitle">Real-Time Technical Analysis Engine</p>
+            </div>
+            <div class="connection-status">
+                <span class="status-indicator" id="connectionStatus"></span>
+                <span id="connectionText">Connecting...</span>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <!-- Control Panel -->
+            <section class="control-panel">
+                <div class="pair-selector">
+                    <label for="pairInput" class="label">Select Trading Pair:</label>
+                    <div class="input-group">
+                        <input 
+                            type="text" 
+                            id="pairInput" 
+                            class="input-field" 
+                            placeholder="Type or select a pair (e.g., DOGEUSDT)"
+                            autocomplete="off"
+                        >
+                        <button id="selectBtn" class="btn btn-primary">Track</button>
+                    </div>
+                    <div id="pairDropdown" class="pair-dropdown hidden"></div>
+                </div>
+
+                <div class="button-group">
+                    <button id="refreshBtn" class="btn btn-secondary" title="Refresh analysis">
+                        🔄 Refresh
+                    </button>
+                    <button id="stopBtn" class="btn btn-danger hidden" title="Stop tracking">
+                        ⏹ Stop
+                    </button>
+                </div>
+            </section>
+
+            <!-- Status Message -->
+            <div id="statusMessage" class="status-message hidden"></div>
+
+            <!-- Main Analysis Dashboard -->
+            <div id="dashboard" class="dashboard hidden">
+                <!-- Price Information Panel -->
+                <section class="panel price-panel">
+                    <div class="panel-header">
+                        <h2>💰 Price Information</h2>
+                    </div>
+                    <div class="price-grid">
+                        <div class="price-item">
+                            <span class="label">Current Price</span>
+                            <span class="value" id="currentPrice">-</span>
+                        </div>
+                        <div class="price-item">
+                            <span class="label">24h High</span>
+                            <span class="value" id="highPrice">-</span>
+                        </div>
+                        <div class="price-item">
+                            <span class="label">24h Low</span>
+                            <span class="value" id="lowPrice">-</span>
+                        </div>
+                        <div class="price-item">
+                            <span class="label">24h Change</span>
+                            <span class="value" id="priceChange">-</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Signal & Recommendation Panel -->
+                <section class="panel signal-panel">
+                    <div class="panel-header">
+                        <h2>🎯 Trading Signal</h2>
+                    </div>
+                    <div class="signal-content">
+                        <div class="signal-box" id="signalBox">
+                            <div class="signal-badge" id="signalBadge">LOADING</div>
+                            <p class="signal-text" id="confidence">-</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Trading Levels Panel (Entry/TP/SL) -->
+                <section class="panel trading-levels-panel">
+                    <div class="panel-header">
+                        <h2>🎲 Entry Points & Targets</h2>
+                    </div>
+                    <div id="tradingLevelsContainer" class="trading-levels-container">
+                        <p class="placeholder">Levels will appear here...</p>
+                    </div>
+                </section>
+
+                <!-- Technical Indicators Panel -->
+                <section class="panel indicators-panel">
+                    <div class="panel-header">
+                        <h2>📈 Technical Indicators</h2>
+                    </div>
+                    <div class="indicators-grid">
+                        <div class="indicator">
+                            <span class="indicator-label">RSI (14)</span>
+                            <span class="indicator-value" id="rsiValue">-</span>
+                            <div class="indicator-bar">
+                                <div class="indicator-fill" id="rsiFill"></div>
+                            </div>
+                        </div>
+                        <div class="indicator">
+                            <span class="indicator-label">EMA Short (9)</span>
+                            <span class="indicator-value" id="emaShortValue">-</span>
+                        </div>
+                        <div class="indicator">
+                            <span class="indicator-label">EMA Long (21)</span>
+                            <span class="indicator-value" id="emaLongValue">-</span>
+                        </div>
+                        <div class="indicator">
+                            <span class="indicator-label">MACD</span>
+                            <span class="indicator-value" id="macdValue">-</span>
+                        </div>
+                        <div class="indicator">
+                            <span class="indicator-label">Trend</span>
+                            <span class="indicator-value" id="trendValue">-</span>
+                        </div>
+                        <div class="indicator">
+                            <span class="indicator-label">Volume Status</span>
+                            <span class="indicator-value" id="volumeValue">-</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Analysis Reasoning Panel -->
+                <section class="panel reasoning-panel">
+                    <div class="panel-header">
+                        <h2>💡 Analysis Reasoning</h2>
+                    </div>
+                    <div class="reasoning-content">
+                        <div id="reasoningBox" class="reasoning-box">
+                            <p class="reasoning-text" id="reasoningText">Analyzing data...</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Price Chart -->
+                <section class="panel chart-panel">
+                    <div class="panel-header">
+                        <h2>📊 Price Chart (Last 20 Minutes)</h2>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="priceChart"></canvas>
+                    </div>
+                </section>
+
+                <!-- Live Price Feed -->
+                <section class="panel live-feed-panel">
+                    <div class="panel-header">
+                        <h2>💹 Live Price Updates</h2>
+                    </div>
+                    <div id="liveFeed" class="live-feed">
+                        <p class="empty-message">Waiting for price updates...</p>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Welcome Screen -->
+            <section id="welcomeScreen" class="welcome-screen">
+                <div class="welcome-content">
+                    <h2>👋 Welcome to Binance Coin Tracker</h2>
+                    <p>Select a trading pair to start real-time analysis</p>
+                    <div class="info-box">
+                        <h3>Features:</h3>
+                        <ul>
+                            <li>✅ Real-time price tracking via WebSocket</li>
+                            <li>✅ Technical analysis (RSI, MACD, EMA)</li>
+                            <li>✅ Automated trading signals (BUY/SELL/HOLD)</li>
+                            <li>✅ Trend detection and breakout alerts</li>
+                            <li>✅ Explainable analysis reasoning</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>⚠️ Disclaimer: This analysis is for educational purposes only. Not financial advice. Always DYOR.</p>
+            <p>Data provided by Binance Public API • Last updated: <span id="lastUpdate">-</span></p>
+        </footer>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
